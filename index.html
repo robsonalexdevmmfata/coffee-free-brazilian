@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d0d0d">
 <title>Coffee Free Brazilian — Conectando quem produz a quem aprecia.</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/favicon-192.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,8 +81,10 @@
     <button class="chipbtn" onclick="openProfileModal()">👤 <span id="profileLabel">Consumidor</span></button>
     <button class="chipbtn" onclick="go('carrinho')">🛒 <span data-i18n="cart">Carrinho</span> (<span id="cartCount">0</span>)</button>
     <button class="chipbtn" id="notifBtn" onclick="toggleNotifPanel(event)" aria-label="Notificações">🔔 <span class="notif-badge" id="notifBadge" style="display:none">0</span></button>
+    <button class="chipbtn install-btn" id="installBtn" style="display:none" onclick="promptInstall()">📲 <span data-i18n="installApp">Instalar app</span></button>
     <button class="chipbtn" onclick="logout()">🚪 <span data-i18n="logout">Sair</span></button>
   </div>
+  <div class="ios-tip" id="iosInstallTip" style="display:none"><span id="iosInstallTipTxt"></span><button onclick="dismissIosTip()" aria-label="Fechar">✕</button></div>
   <div id="notifPanel" class="notif-panel" style="display:none"></div>
 </header>
 <nav class="top" id="topNav"></nav>
@@ -101,6 +106,8 @@
 </footer>
 
 <script src="dashboards.js"></script>
+<script src="qr.js"></script>
 <script src="app.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>

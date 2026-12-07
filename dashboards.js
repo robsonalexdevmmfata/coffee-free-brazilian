@@ -177,7 +177,104 @@ function vB2B(){
   ${chartBox("🍩 Cotações por status",donutChart([{label:"Enviada",value:3+state.quotes.length},{label:"Respondida",value:2},{label:"Aprovada",value:1}],"cotações"),"Inclui as cotações enviadas neste navegador.")}
   </section>`;
 }
-function multiQuote(){const sel=state.compare.map(coffee).filter(Boolean);sel.forEach(c=>state.quotes.push({coffee:c.name,coffeeId:c.id,producer:prod(c.producer).farm,producerId:c.producer,date:new Date().toLocaleDateString("pt-BR"),status:"enviada"}));save(LS.quotes,state.quotes);toast(t("quoteSent")+" ("+sel.length+")")}
+function multiQuote(){const sel=state.compare.map(coffee).filter(Boolean);sel.forEach(c=>state.quotes.push({coffee:c.name,coffeeId:c.id,producer:prod(c.producer).farm,producerId:c.producer,date:new Date().toLocaleDateString("pt-BR"),status:"enviada"}));save(LS.quotes,state.quotes);pushDynNotif({id:"n-multiquote-"+Date.now(),icon:"📄",type:"quote",title:t("notifQuoteReceived"),text:"Nova cotação recebida: "+sel.length+" café(s) — "+sel.map(c=>c.name.split(" — ")[0]).join(", ")+".",view:"painel",time:"agora"});toast(t("quoteSent")+" ("+sel.length+")")}
+
+/* ================= 8b. RELATÓRIO DO ADMIN EM PDF (gerador mínimo, JS puro) ================= */
+function adminReportData(){
+  const revMonths=[18200,21400,19800,24600,23100,27400];
+  const totalRev=revMonths.reduce((a,b)=>a+b,0);
+  const rate=0.08;
+  const stNames=[t("received"),t("preparing"),t("shipped"),t("delivered")];
+  const stCounts=[2,1,2,8];state.orders.forEach(o=>stCounts[o.step]++);
+  return {revMonths,totalRev,rate,totalCommission:Math.round(totalRev*rate),
+    stNames,stCounts,ordersTotal:stCounts.reduce((a,b)=>a+b,0),
+    users:state.users.length,quotes:state.quotes.length,coffees:COFFEES.length,
+    sessionOrders:state.orders.length,
+    sessionRev:state.orders.reduce((a,o)=>a+o.total,0)};
+}
+function pdfEscape(s){
+  return String(s).replace(/[^\x20-\x7E\xA0-\xFF]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+}
+function buildAdminPDF(){
+  const d=adminReportData();
+  const now=new Date().toLocaleDateString("pt-BR");
+  const L=[];const add=(txt,s,f)=>L.push({t:String(txt),s:s||11,f:f||"F1"});
+  const brl=v=>"R$ "+v.toLocaleString("pt-BR");
+  add("Coffee Free Brazilian",20,"F1");
+  add("Relatorio da plataforma - vendas, pedidos e comissoes",13,"F1");
+  add("Gerado em "+now+"  |  Demonstracao - dados ficticios, sem valor comercial",10,"F1");
+  add(" ",10,"F1");
+  add("RESUMO",14,"F1");
+  add("Receita total (jul-dez 2026):   "+brl(d.totalRev)+",00",11,"F2");
+  add("Comissao da plataforma (8%):    "+brl(d.totalCommission)+",00",11,"F2");
+  add("Pedidos (total):                "+d.ordersTotal+"  ("+d.sessionOrders+" feitos neste navegador)",11,"F2");
+  add("Cafes no marketplace:           "+d.coffees,11,"F2");
+  add("Usuarios:                       "+d.users,11,"F2");
+  add("Cotacoes enviadas:              "+d.quotes,11,"F2");
+  add("Receita de pedidos da sessao:   R$ "+d.sessionRev.toFixed(2).replace(".",","),11,"F2");
+  add(" ",10,"F1");
+  add("RECEITA POR MES (R$)",14,"F1");
+  const months=["jul","ago","set","out","nov","dez"];
+  months.forEach((m,i)=>{const v=d.revMonths[i];
+    add(m.padEnd(6," ")+brl(v).padStart(12," ")+"   comissao 8%: "+brl(Math.round(v*d.rate)),11,"F2")});
+  add("TOTAL  "+brl(d.totalRev)+"   comissao total: "+brl(d.totalCommission),11,"F2");
+  add(" ",10,"F1");
+  add("PEDIDOS POR STATUS",14,"F1");
+  d.stNames.forEach((n,i)=>add(n.padEnd(14," ")+String(d.stCounts[i]).padStart(4," "),11,"F2"));
+  add("TOTAL  "+d.ordersTotal+" pedidos",11,"F2");
+  add(" ",10,"F1");
+  add("PEDIDOS DA SESSAO",14,"F1");
+  if(state.orders.length){state.orders.slice(0,20).forEach(o=>add("#"+o.id+"  "+o.date+"  R$ "+o.total.toFixed(2).replace(".",",")+"  "+[t("received"),t("preparing"),t("shipped"),t("delivered")][o.step]+"  "+orderItemsText(o).slice(0,60),10,"F2"))}
+  else add("Nenhum pedido feito neste navegador ainda.",11,"F2");
+  add(" ",10,"F1");
+  add("Coffee Free Brazilian - Conectando quem produz a quem aprecia.",9,"F1");
+  const pages=[];let cur=[];let y=780;
+  L.forEach(ln=>{const h=ln.s+7;if(y-h<50){pages.push(cur);cur=[];y=780}cur.push({t:ln.t,s:ln.s,f:ln.f,y:y});y-=h});
+  if(cur.length)pages.push(cur);
+  const streams=pages.map(pg=>{
+    let s="BT\n";
+    pg.forEach(ln=>{s+="/"+ln.f+" "+ln.s+" Tf 1 0 0 1 56 "+ln.y+" Tm ("+pdfEscape(ln.t)+") Tj\n"});
+    return s+"ET";
+  });
+  const objs=[];const nPages=pages.length;
+  const pageIds=[],contentIds=[];
+  for(let i=0;i<nPages;i++){pageIds.push(5+2*i);contentIds.push(6+2*i)}
+  objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2]="<< /Type /Pages /Kids ["+pageIds.map(n=>n+" 0 R").join(" ")+"] /Count "+nPages+" >>";
+  objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>";
+  pages.forEach((pg,i)=>{
+    objs[pageIds[i]]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+contentIds[i]+" 0 R >>";
+    objs[contentIds[i]]="<< /Length "+streams[i].length+" >>\nstream\n"+streams[i]+"\nendstream";
+  });
+  let pdf="%PDF-1.4\n";const offsets=[0];
+  for(let i=1;i<objs.length;i++){offsets[i]=pdf.length;pdf+=i+" 0 obj\n"+objs[i]+"\nendobj\n"}
+  const xrefPos=pdf.length;
+  pdf+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";
+  for(let i=1;i<objs.length;i++){pdf+=String(offsets[i]).padStart(10,"0")+" 00000 n \n"}
+  pdf+="trailer\n<< /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xrefPos+"\n%%EOF";
+  const bytes=new Uint8Array(pdf.length);
+  for(let i=0;i<pdf.length;i++)bytes[i]=pdf.charCodeAt(i)&0xFF;
+  return bytes;
+}
+function downloadAdminPDF(){
+  try{
+    const bytes=buildAdminPDF();
+    if(!bytes||bytes.length<200||bytes[0]!==0x25||bytes[1]!==0x50)throw new Error("PDF invalido");
+    const blob=new Blob([bytes],{type:"application/pdf"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="coffee-free-relatorio.pdf";
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);
+    toast("✓ "+t("pdfDownloaded"));
+  }catch(e){fallbackPrintReport()}
+}
+function fallbackPrintReport(){
+  const d=adminReportData();
+  const w=window.open("","_blank");
+  if(!w){toast(t("pdfFailed"));return}
+  w.document.write("<html><head><title>Relatorio - Coffee Free Brazilian</title></head><body style='font-family:Georgia,serif;padding:24px'><h1>Coffee Free Brazilian</h1><h2>Relatorio da plataforma</h2><p>Receita total (6 meses): R$ "+d.totalRev.toLocaleString("pt-BR")+"</p><p>Comissao (8%): R$ "+d.totalCommission.toLocaleString("pt-BR")+"</p><p>Pedidos: "+d.ordersTotal+" | Usuarios: "+d.users+" | Cotacoes: "+d.quotes+"</p><p>Demonstracao - dados ficticios.</p><script>window.print()<\/script></body></html>");
+  w.document.close();
+}
 
 /* ================= 9. ADMIN ================= */
 function vAdmin(){
@@ -201,6 +298,7 @@ function vAdmin(){
   ${chartBox("🍩 Pedidos por status",donutChart(_stNames.map((n,i)=>({label:n,value:_stCounts[i]})),"pedidos"),"Inclui pedidos anteriores (demonstração) e os feitos neste navegador.")}
   ${chartBox("📊 Usuários por perfil",hbarChart(_roleData,""),"Total: "+state.users.length+" usuários.")}
   ${chartBox("📊 Fila de aprovações por status",hbarChart(_queueData,""),"Cadastros em cada etapa da fila de análise.")}
+  <div class="box"><h3>📄 Relatórios</h3><p class="tagline">${t("pdfReportDesc")}</p><button class="btn" id="adminPdfBtn" onclick="downloadAdminPDF()">⬇ ${t("pdfReport")}</button> <button class="btn ghost" onclick="exportOrdersCSV()">⬇ ${t("exportCsv")} (pedidos)</button></div>
   <div class="box"><h3>✅ ${t("queue")} — ${t("approve")} / ${t("reject")}</h3>
   ${state.listings.map(l=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #262626"><b style="flex:1;min-width:180px">${esc(l.name)}${l.status==="requer correção"&&l.reason?`<br><span class="tagline">Motivo: ${esc(l.reason)}</span>`:""}</b>${statusBadge(l.status)}
   ${l.status==="aguardando análise"?`<button class="btn small" onclick="adminDecide('${l.id}','aprovado')">${t("approve")}</button><button class="btn danger small" onclick="adminReject('${l.id}')">${t("reject")}</button>`:""}
@@ -219,7 +317,9 @@ function vAdmin(){
   <div class="box"><h3>🕘 ${t("history")}</h3>${state.adminLog.length?state.adminLog.map(h=>`<p>• ${esc(h)}</p>`).join(""):`<p class="tagline">Nenhuma alteração registrada ainda nesta sessão.</p>`}</div></section>`;
 }
 function adminLog(msg){state.adminLog.unshift(new Date().toLocaleString("pt-BR")+" — "+msg);save(LS.adminLog,state.adminLog)}
-function adminDecide(id,st){listingStatus(id,st);adminLog("Cadastro "+id+" → "+st);render()}
+function adminDecide(id,st){const l=state.listings.find(x=>x.id===id);listingStatus(id,st);adminLog("Cadastro "+id+" → "+st);
+  if(st==="aprovado"&&l)pushDynNotif({id:"n-lot-"+id+"-"+Date.now(),icon:"✅",type:"lot",title:t("notifLotApproved"),text:t("notifLotApproved")+" "+l.name+" — aguardando publicação no marketplace.",view:"painel",time:"agora"});
+  render()}
 function adminReject(id){const m=prompt(t("reason")+":");if(m===null)return;const l=state.listings.find(x=>x.id===id);if(l){l.status="requer correção";l.reason=m||"Sem motivo informado.";save(LS.listings,state.listings);adminLog("Cadastro "+id+" reprovado — motivo: "+l.reason);render()}}
 function setUserRole(id,role){const u=state.users.find(x=>x.id===id);if(u){u.role=role;save(LS.users,state.users);adminLog("Usuário "+u.name+" → papel "+role);render()}}
 function toggleUserStatus(id){const u=state.users.find(x=>x.id===id);if(u){u.status=u.status==="ativo"?"suspenso":"ativo";save(LS.users,state.users);adminLog("Usuário "+u.name+" → "+u.status);render()}}
@@ -264,6 +364,7 @@ function vOrder(){
   return `<section class="view active"><button class="btn ghost small" onclick="go('conta')">${t("back")}</button>
   <h2 class="sec" style="margin-top:12px">Pedido #${o.id}</h2>
   <p class="lead">${o.date} · <b style="color:var(--gold2)">${BRL(o.total)}</b></p>
+  ${o.payment?`<div class="box"><h3>🧾 ${t("receipt")}</h3><p>${t("paymentMethod")}: <b>${o.payment.method==="pix"?t("payPix"):t("payCard")+" "+o.payment.brand+" •••• "+o.payment.last4}</b><br><span class="tagline">${t("authCode")}: ${esc(o.payment.auth)} · ${esc(o.payment.date)}${o.payment.method==="card"?` · ${o.payment.installments}x ${t("installmentOf")} ${BRL(o.payment.installmentValue)}`:""}</span></p></div>`:""}
   <div class="box"><h3>${t("status")}</h3><ol class="tl">
   ${steps.map((s,i)=>`<li class="${i<o.step?"done":i===o.step?"now":""}">${i<o.step?"✓ ":i===o.step?"● ":"○ "}${s}</li>`).join("")}</ol>
   <div class="progress"><i style="width:${(o.step+1)*25}%"></i></div>
@@ -443,13 +544,15 @@ function vDash(){
 function vAccount(){
   const pl=PROFILES.find(p=>p.id===state.profile);
   return `<section class="view active"><h2 class="sec">👤 ${t("account")}</h2>
-  <div class="box my-panel" id="meu-painel"><h3>📌 ${t("myPanel")} — ${state.session?esc(state.session.name):""} · ${pl?(pl[state.lang]||pl.pt):"—"}</h3><p class="tagline">Este é o painel do seu perfil. Troque de perfil abaixo para ver outro painel — pedidos, favoritos, cotações e mensagens são os mesmos.</p><div class="row"><button class="btn ghost" onclick="logout()">🚪 ${t("logout")}</button></div></div>
+  <div class="box my-panel" id="meu-painel"><h3>📌 ${t("myPanel")} — ${state.session?esc(state.session.name):""} · ${pl?(pl[state.lang]||pl.pt):"—"}</h3>${clubBadgeHTML()}<p class="tagline">Este é o painel do seu perfil. Troque de perfil abaixo para ver outro painel — pedidos, favoritos, cotações e mensagens são os mesmos.</p><div class="row"><button class="btn ghost" onclick="logout()">🚪 ${t("logout")}</button></div></div>
+  ${state.subscription&&state.subscription.status!=="cancelada"?clubManageHTML():`<div class="box"><h3>☕ ${t("club")}</h3><p>${t("clubDesc")}</p><button class="btn" onclick="go('clube')">${t("club")} →</button></div>`}
   ${vDash()}
   <div class="box"><h3>${t("chooseProfile")}</h3><p class="tagline">${t("chooseProfileTxt")}</p>
   ${PROFILES.map(p=>`<button class="profile-opt ${state.profile===p.id?"":""}" onclick="setProfile('${p.id}')"><b>${p[state.lang]||p.pt}</b> — ${esc(p.desc)} ${state.profile===p.id?"✓":""}</button>`).join("")}
   <p class="tagline">Perfil atual: <b style="color:var(--gold2)">${pl?(pl[state.lang]||pl.pt):"—"}</b></p></div>
   <div class="box"><h3>📦 ${t("orders")}</h3><button class="btn ghost small" onclick="exportOrdersCSV()">⬇ ${t("exportCsv")}</button>${state.orders.length?state.orders.map(o=>`<p>Pedido #${o.id} · ${BRL(o.total)} · ${[t("received"),t("preparing"),t("shipped"),t("delivered")][o.step]}<br><span class="tagline">${esc(orderItemsText(o))}</span><br><button class="btn ghost small" onclick="go('pedido',${o.id})">Ver pedido + chat →</button></p>`).join(""):`<p class="tagline">Nenhum pedido ainda.</p>`}</div>
-  <div class="box"><h3>♥ ${t("favorites")}</h3>${state.fav.length?state.fav.map(id=>{const c=coffee(id);return c?`<p><a href="javascript:go('cafe','${c.id}')">${esc(c.name)}</a> — ${BRL(c.price)}/kg</p>`:""}).join(""):`<p class="tagline">Nenhum favorito ainda.</p>`}</div>
+  <div class="box"><h3>♥ ${t("favorites")}</h3>${state.fav.length?state.fav.map(id=>{const c=coffee(id);return c?`<p><a href="javascript:go('cafe','${c.id}')">${esc(c.name)}</a> — ${BRL(c.price)}/kg <button class="btn ghost small" onclick="togglePriceAlert('${c.id}')">${hasPriceAlert(c.id)?"🔔 "+t("priceAlertOn"):"🔔 "+t("priceAlert")}</button></p>`:""}).join(""):`<p class="tagline">Nenhum favorito ainda.</p>`}</div>
+  ${priceAlertsHTML()}
   <div class="box"><h3>✉️ ${t("messages")}</h3>${vMsgs()}</div>
   <div class="box"><h3>📄 ${t("quotes")}</h3><button class="btn ghost small" onclick="exportQuotesCSV()">⬇ ${t("exportCsv")}</button>${state.quotes.length?state.quotes.map(q=>`<p>${esc(q.coffee)} — ${esc(q.producer)} · ${esc(q.date)} · <span class="badge warn">${esc(q.status)}</span></p>`).join(""):`<p class="tagline">Nenhuma cotação ainda.</p>`}</div></section>`;
 }

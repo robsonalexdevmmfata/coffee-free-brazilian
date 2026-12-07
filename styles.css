@@ -249,3 +249,28 @@ header.site{position:relative}
 .search-item:hover{border-color:var(--gold)}
 .my-panel{border-color:var(--gold);background:linear-gradient(180deg,#1a1503,#161616)}
 .my-panel h3{color:#fff}
+
+/* ===== LOTE C: tour guiado ===== */
+#tourOverlay{position:fixed;inset:0;z-index:200;display:none}
+#tourOverlay.on{display:block}
+#tourSpot{position:fixed;display:none;border:3px solid var(--gold2);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.72);pointer-events:none;transition:all .3s ease;z-index:201}
+#tourBalloon{position:fixed;display:none;z-index:202;background:#161616;border:1px solid var(--gold);border-radius:14px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.65);max-height:calc(100vh - 110px);overflow:auto}
+#tourBalloon h3{font-size:22px;color:#fff;margin:2px 0 6px}
+#tourBalloon p{font-size:15px;color:var(--txt)}
+#tourBalloon .tour-step{color:var(--gold2);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0}
+#tourBalloon .tour-btns{margin-top:12px;justify-content:space-between}
+#tourBalloon .tour-btns .btn{margin:4px 0}
+@media(max-width:640px){#tourBalloon{padding:14px}}
+
+/* ===== LOTE C: PWA — botão instalar + dica iOS ===== */
+.install-btn{background:var(--gold2);color:#111;border-color:var(--gold2);font-weight:700}
+.ios-tip{max-width:1100px;margin:10px auto 0;padding:10px 14px;background:#1a1503;border:1px solid var(--line);border-radius:10px;color:#e8d27a;font-size:14px;text-align:left;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.ios-tip button{background:none;border:none;color:var(--gold2);font-size:16px;padding:2px 6px;flex:0 0 auto}
+
+/* ===== LOTE A: checkout, avaliações, QR, alertas de preço ===== */
+.qr-wrap{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:12px;max-width:248px;margin:10px auto}
+.qr-wrap canvas{display:block;width:220px;height:220px;max-width:100%;height:auto}
+.stars{color:var(--gold2);letter-spacing:1px;white-space:nowrap}
+.rate-star{background:none;border:none;font-size:28px;color:#555;padding:2px 4px;line-height:1;min-height:44px;min-width:44px}
+.rate-star.on{color:var(--gold2)}
+.rate-row{margin:4px 0 8px}
