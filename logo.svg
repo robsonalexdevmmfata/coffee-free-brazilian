@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" width="1000" height="340">
+  <text x="500" y="108" text-anchor="middle" font-family="'Cormorant Garamond','Fraunces',Georgia,'Times New Roman',serif" font-size="104" font-weight="600" fill="#ffffff" letter-spacing="1">Coffee Free</text>
+  <text x="500" y="212" text-anchor="middle" font-family="'Cormorant Garamond','Fraunces',Georgia,'Times New Roman',serif" font-size="104" font-weight="600" fill="#ffffff" letter-spacing="1">Brazilian</text>
+  <line x1="250" y1="248" x2="750" y2="248" stroke="#c9a227" stroke-width="3"/>
+  <text x="500" y="302" text-anchor="middle" font-family="'Cormorant Garamond','Fraunces',Georgia,'Times New Roman',serif" font-size="38" font-style="italic" font-weight="500" fill="#c9a227">Conectando quem produz a quem aprecia.</text>
+</svg>
