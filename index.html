@@ -11,6 +11,57 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<section id="loginView" aria-label="Login">
+  <div class="login-card">
+    <img src="/logo.svg" alt="Coffee Free Brazilian" class="logo-img login-logo" onerror="this.style.display='none';document.getElementById('wordmarkLogin').style.display='block'">
+    <div class="wordmark" id="wordmarkLogin" style="display:none">Coffee Free<span>Brazilian</span></div>
+    <p class="slogan">“Conectando quem produz a quem aprecia.”</p>
+    <p class="lead login-sub" data-i18n="loginSubtitle">Acesse seu painel — produtor, comprador, barista ou apreciador de café.</p>
+    <div id="loginPane-login">
+      <label class="login-label" for="loginEmail" data-i18n="loginEmail">E-mail</label>
+      <input id="loginEmail" type="email" placeholder="voce@exemplo.com" autocomplete="username">
+      <label class="login-label" for="loginPass" data-i18n="loginPassword">Senha</label>
+      <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password">
+      <p class="login-error" id="loginError" style="display:none"></p>
+      <button class="btn login-btn" onclick="doLogin()" data-i18n="loginBtn">Entrar</button>
+      <div class="login-links">
+        <button class="linklike" onclick="showLoginPane('signup')" data-i18n="loginCreate">Criar conta</button>
+        <span class="login-sep">·</span>
+        <button class="linklike" onclick="showLoginPane('forgot')" data-i18n="loginForgot">Esqueci a senha</button>
+      </div>
+    </div>
+    <div id="loginPane-signup" style="display:none">
+      <h3 class="login-h" data-i18n="signupTitle">Criar conta</h3>
+      <label class="login-label" for="suName" data-i18n="signupName">Nome completo</label>
+      <input id="suName" type="text" placeholder="Seu nome" autocomplete="name">
+      <label class="login-label" for="suEmail" data-i18n="loginEmail">E-mail</label>
+      <input id="suEmail" type="email" placeholder="voce@exemplo.com" autocomplete="username">
+      <label class="login-label" for="suPass" data-i18n="loginPassword">Senha</label>
+      <input id="suPass" type="password" placeholder="••••••••" autocomplete="new-password">
+      <label class="login-label" for="suProfile" data-i18n="signupProfile">Perfil</label>
+      <select id="suProfile"></select>
+      <p class="login-error" id="signupError" style="display:none"></p>
+      <button class="btn login-btn" onclick="doSignup()" data-i18n="signupBtn">Criar conta e entrar</button>
+      <div class="login-links"><button class="linklike" onclick="showLoginPane('login')" data-i18n="backToLogin">← Voltar ao login</button></div>
+    </div>
+    <div id="loginPane-forgot" style="display:none">
+      <h3 class="login-h" data-i18n="forgotTitle">Recuperar senha</h3>
+      <p class="tagline" data-i18n="forgotTxt">Digite seu e-mail e enviaremos um link de recuperação (simulação).</p>
+      <label class="login-label" for="fgEmail" data-i18n="loginEmail">E-mail</label>
+      <input id="fgEmail" type="email" placeholder="voce@exemplo.com" autocomplete="username">
+      <p class="login-error" id="forgotError" style="display:none"></p>
+      <p class="login-ok" id="forgotOk" style="display:none"></p>
+      <button class="btn login-btn" onclick="doForgot()" data-i18n="forgotBtn">Enviar link de recuperação</button>
+      <div class="login-links"><button class="linklike" onclick="showLoginPane('login')" data-i18n="backToLogin">← Voltar ao login</button></div>
+    </div>
+    <div class="demo-accounts">
+      <h3 data-i18n="loginDemo">Contas de demonstração</h3>
+      <p class="tagline" data-i18n="loginDemoTxt">Toque em uma conta para entrar direto — sem senha.</p>
+      <div id="demoAccounts" class="demo-grid"></div>
+    </div>
+    <p class="login-foot" data-i18n="demoNote">Demonstração — dados fictícios</p>
+  </div>
+</section>
 <div class="top-eyebrow"><b>Coffee Free Brazilian</b> &nbsp;·&nbsp; Documento de escopo &nbsp;|&nbsp; Protótipo funcional</div>
 <div class="gold-rule"></div>
 <header class="site">
@@ -18,7 +69,6 @@
   <div class="wordmark" id="wordmarkFallback" style="display:none">Coffee Free<span>Brazilian</span></div>
   <p class="subtitle" data-i18n="subtitle">Marketplace internacional de cafés especiais</p>
   <p class="slogan">“Conectando quem produz a quem aprecia.”</p>
-  <div class="demo-bar"><b>⚠ <span data-i18n="demo">Demonstração</span></b> — <span data-i18n="demoTxt">dados fictícios, sem pagamento real e sem login real. Nada aqui é uma venda de verdade.</span></div>
   <div class="toolbar">
     <label for="langSel" class="tagline">🌐 <span data-i18n="language">Idioma</span>:</label>
     <select id="langSel" onchange="setLang(this.value)">
@@ -27,7 +77,10 @@
     </select>
     <button class="chipbtn" onclick="openProfileModal()">👤 <span id="profileLabel">Consumidor</span></button>
     <button class="chipbtn" onclick="go('carrinho')">🛒 <span data-i18n="cart">Carrinho</span> (<span id="cartCount">0</span>)</button>
+    <button class="chipbtn" id="notifBtn" onclick="toggleNotifPanel(event)" aria-label="Notificações">🔔 <span class="notif-badge" id="notifBadge" style="display:none">0</span></button>
+    <button class="chipbtn" onclick="logout()">🚪 <span data-i18n="logout">Sair</span></button>
   </div>
+  <div id="notifPanel" class="notif-panel" style="display:none"></div>
 </header>
 <nav class="top" id="topNav"></nav>
 <main id="app"></main>

@@ -5,6 +5,27 @@ educação e descoberta de origem.
 
 Slogan: "Conectando quem produz a quem aprecia."
 
+## Login (primeira tela)
+
+O app abre na **tela de login** — nada do conteúdo aparece antes de entrar.
+Sessão mockada em `localStorage` (`cfb_session`); ao entrar, o usuário cai
+direto no **dashboard do perfil** (`Conta → Meu painel`). Sair limpa a sessão
+e volta ao login (carrinho e pedidos são mantidos).
+
+- **Entrar:** qualquer e-mail válido + senha com 4+ caracteres. Se o e-mail
+  for de uma conta de demonstração, entra com aquele perfil; senão, entra
+  como Consumidor com o nome derivado do e-mail. E-mail/senha inválidos
+  mostram erro inline e não entram.
+- **Criar conta:** nome, e-mail, senha e perfil (8 perfis) — entra direto.
+- **Esqueci a senha:** pede o e-mail e mostra confirmação simulada.
+- **Contas de demonstração (um toque):** Ana Souza (consumidor),
+  Mariana Lopes (produtor), Torrefadora Aurora Ltda. (comprador B2B),
+  Lúcia Mendes (barista), Café do Bairro (cafeteria), Bistrô Aroma
+  (restaurante), Rafael Torres (torrefador) e Admin Coffee Free
+  (administrador).
+- O topo mostra `Nome · Perfil` e há botão **Sair** na barra superior e na
+  Conta. A menção a demonstração fica discreta no rodapé da tela de login.
+
 ## Demonstração
 
 Todos os cafés, produtores, parceiros, cursos, preços, eventos e contatos são
@@ -28,6 +49,10 @@ protótipo precisam estar juntos na mesma pasta.
 - `test/` — harness de testes (Puppeteer): `shots.js` (screenshots 360/390),
   `verify.js` (máscara/bloqueio de contatos) e `flows.js` (fluxos de ponta a
   ponta + overflow em 360/390/desktop); screenshots em `test/shots/`.
+  `login/` — testes da tela de login, dos 8 dashboards, gráficos,
+  notificações, busca e exportação CSV (`login.js`, screenshots em
+  `test/login/`). Os testes precisam de sessão: antes de carregar a página,
+  grave `cfb_session` no `localStorage` (ou entre pela tela de login).
 
 ## Telas
 
@@ -40,7 +65,15 @@ próprio**), institucional, galeria e aba Telas. Idiomas: PT, EN, ES, IT, DE, ZH
 ## Dashboards por perfil (Conta)
 
 Trocar o perfil muda o painel sem perder o estado (pedidos, favoritos,
-cotações e mensagens são compartilhados via `localStorage`):
+cotações e mensagens são compartilhados via `localStorage`). Cada dashboard
+tem **pelo menos 2 gráficos em SVG puro** (barras, rosca e linha, sem
+biblioteca externa), KPIs com variação vs. período anterior e sparklines,
+feed de atividade recente e busca rápida (cafés, pedidos, usuários ou
+cursos, conforme o perfil). Os valores dos gráficos são consistentes com
+os KPIs do mesmo painel (as barras somam o total do KPI; os pedidos do
+navegador entram nos gráficos). Exportação CSV real (download) em pedidos,
+estoque, cotações e usuários. O sino 🔔 no topo abre o centro de
+notificações (contador de não lidas, lista clicável, marcar como lida).
 
 - **Consumidor** — pedidos ativos, favoritos, mensagens, pontos de fidelidade (Bronze/Prata/Ouro) e recomendações.
 - **Produtor** — resumo no painel da Conta + Painel do Produtor completo (vendas e receita de 30 dias, gráfico de vendas por café, pedidos recebidos com avanço de status, estoque disponível/reservado, fila de análise com motivo de reprovação, cotações recebidas, documentos pendentes).
